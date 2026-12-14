@@ -63,10 +63,18 @@ $("btnCriar").addEventListener("click", async (e) => {
   const email = $("email").value.trim(), senha = $("senha").value;
   if (!email || senha.length < 8) { $("msgLogin").textContent = "Preencha e-mail e uma senha de 8+ caracteres."; return; }
   botao.disabled = true; $("msgLogin").textContent = "Criando…";
-  const { error } = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: location.origin + location.pathname } });
-  if (error) { botao.disabled = false; $("msgLogin").textContent = error.message; return; }
+  try {
+    const r = await fetch(SUPABASE_URL + "/functions/v1/jarvis-acesso", {
+      method: "POST", headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY },
+      body: JSON.stringify({ email, senha }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { botao.disabled = false; $("msgLogin").textContent = d.erro || "Erro ao criar a conta."; return; }
+  } catch (_) { botao.disabled = false; $("msgLogin").textContent = "Sem conexão. Tente de novo."; return; }
   botao.textContent = "Conta criada ✓";
-  $("msgLogin").textContent = "Conta criada. Não toque de novo: aguarde a confirmação e depois toque em Entrar com a mesma senha.";
+  $("msgLogin").textContent = "Conta criada. Entrando…";
+  const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+  if (error) $("msgLogin").textContent = "Conta criada. Agora toque em Entrar com a mesma senha.";
 });
 $("verSenha").addEventListener("change", (e) => { $("senha").type = e.currentTarget.checked ? "text" : "password"; });
 $("btnSair").addEventListener("click", () => sb.auth.signOut());

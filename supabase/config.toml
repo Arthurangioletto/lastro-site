@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.jarvis-lembretes]
 verify_jwt = false
+
+[functions.jarvis-acesso]
+verify_jwt = false

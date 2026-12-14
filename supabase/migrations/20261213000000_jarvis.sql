@@ -17,7 +17,6 @@ create table if not exists public.mensagens (
   conteudo    text not null,
   criado_em   timestamptz not null default now()
 );
-create index if not exists mensagens_criado_em_idx on public.mensagens (criado_em desc);
 
 -- Lembretes agendados
 create table if not exists public.lembretes (

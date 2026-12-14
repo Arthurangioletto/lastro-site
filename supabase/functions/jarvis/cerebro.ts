@@ -113,7 +113,7 @@ async function montarSistema(): Promise<string> {
   const { data: memorias } = await db
     .from("memorias")
     .select("id, categoria, conteudo")
-    .order("criado_em")
+    .order("id")
     .limit(300);
 
   const perfil = memorias?.length
@@ -144,7 +144,7 @@ async function carregarHistorico(): Promise<Mensagem[]> {
   const { data } = await db
     .from("mensagens")
     .select("papel, conteudo")
-    .order("criado_em", { ascending: false })
+    .order("id", { ascending: false })
     .limit(20);
 
   const brutas = (data ?? []).reverse();

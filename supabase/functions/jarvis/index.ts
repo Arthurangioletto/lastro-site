@@ -59,7 +59,7 @@ async function atender(chatId: number, msg: Record<string, unknown>) {
     }
 
     if (texto === "/memorias") {
-      const { data } = await db.from("memorias").select("id, categoria, conteudo").order("criado_em");
+      const { data } = await db.from("memorias").select("id, categoria, conteudo").order("id");
       await enviarTelegram(chatId, data?.length
         ? data.map((m) => `#${m.id} [${m.categoria}] ${m.conteudo}`).join("\n")
         : "Ainda não guardei nada sobre você.");

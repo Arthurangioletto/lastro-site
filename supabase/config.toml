@@ -1,0 +1,8 @@
+# O Telegram e o pg_cron não mandam JWT do Supabase.
+# A proteção é feita pelos segredos TELEGRAM_WEBHOOK_SECRET e CRON_SECRET dentro das funções.
+
+[functions.jarvis]
+verify_jwt = false
+
+[functions.jarvis-lembretes]
+verify_jwt = false

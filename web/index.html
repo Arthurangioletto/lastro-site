@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Jarvis</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src https://tzwrfzgtndarwqbssgtv.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0a2540">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap">
+<style>
+:root{--bg:#0a2540;--bg2:#0e2f52;--bg3:#133a63;--ink:#eaf4ff;--mute:#9fb6cc;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#4be3a3;--line:rgba(143,211,255,.18);color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--bg3);font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+button.pri{background:var(--sky);color:#06223d}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--bg3);color:var(--ink);font-weight:600;text-decoration:none}
+a.btn.pri{background:var(--sky);color:#06223d}
+button.perigo{background:transparent;border:1px solid var(--line);color:var(--mute)}
+a{color:var(--sky)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<style>
+#login{height:100%;display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-left));background:radial-gradient(120% 70% at 50% 0%,#164a7a 0%,var(--bg) 60%)}
+#login form{width:100%;max-width:380px;display:grid;gap:12px}
+#login h1{font-weight:300;font-size:52px;line-height:1.05;margin:0 0 4px;letter-spacing:-.02em}
+#login p{color:var(--mute);margin:0 0 12px}
+#login input{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-size:16px}
+#login .msg{min-height:1.5em;color:var(--pink);font-size:14px}
+.nucleo{width:96px;height:96px;margin-bottom:12px}
+</style>
+<section id="login" hidden>
+  <form id="formLogin">
+    <svg class="nucleo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#8fd3ff" stroke-opacity=".25" stroke-width="2"/><circle cx="50" cy="50" r="34" fill="none" stroke="#8fd3ff" stroke-width="3" stroke-dasharray="150 64"/><circle cx="50" cy="50" r="18" fill="#8fd3ff"/><circle cx="50" cy="50" r="8" fill="#ff5c8a"/></svg>
+    <h1>Jarvis</h1>
+    <p>Sua agente pessoal. Entre para continuar.</p>
+    <input id="email" type="email" autocomplete="email" placeholder="E-mail" required>
+    <input id="senha" type="password" autocomplete="current-password" placeholder="Senha (mín. 8 caracteres)" minlength="8" required>
+    <button class="pri" type="submit">Entrar</button>
+    <button type="button" id="btnCriar">Criar minha conta (primeira vez)</button>
+    <div class="msg" id="msgLogin" role="status"></div>
+  </form>
+</section>
+
+<!-- ============ APP ============ -->
+<style>
+#app{height:100%;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+header h2{margin:0;font-weight:600;font-size:20px;flex:1;display:flex;align-items:center;gap:10px}
+.pc{white-space:nowrap;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;font-weight:400}
+.pc i{width:9px;height:9px;border-radius:50%;background:#56708a;display:inline-block}
+.pc.on i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+nav{display:flex;gap:4px}
+@media(max-width:560px){nav{width:100%}nav button{flex:1}}
+nav button{min-height:40px;padding:0 12px;background:transparent;color:var(--mute);font-weight:600}
+nav button[aria-selected=true]{background:var(--bg3);color:var(--ink)}
+nav .bolinha{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--pink);color:#fff;font-size:12px;line-height:18px;margin-left:4px;padding:0 5px}
+main{overflow:hidden;position:relative}
+.aba{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:14px max(14px,env(safe-area-inset-left)) 14px}
+</style>
+<div id="app" hidden>
+  <header>
+    <h2>Jarvis <span class="pc" id="pcStatus"><i></i><span>PC offline</span></span></h2>
+    <nav role="tablist">
+      <button role="tab" data-aba="conversa" aria-selected="true">Conversa</button>
+      <button role="tab" data-aba="evolucao" aria-selected="false">Evolução<span class="bolinha" id="badgeEvo" hidden></span></button>
+      <button role="tab" data-aba="voce" aria-selected="false">Você</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Conversa -->
+    <style>
+    .cartoes{display:grid;gap:10px;margin-bottom:12px}
+    .cartao{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--pink);border-radius:14px;padding:12px 14px}
+    .cartao.cel{border-left-color:var(--sky)}
+    .cartao b{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-bottom:2px}
+    .cartao .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .cartao pre{white-space:pre-wrap;word-break:break-word;font-size:13px;background:var(--bg);padding:8px;border-radius:8px;max-height:160px;overflow:auto;margin:8px 0 0}
+    .lista{display:flex;flex-direction:column;gap:10px;max-width:760px;margin:0 auto;padding-bottom:8px}
+    .msg{max-width:88%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .msg.user{align-self:flex-end;background:var(--sky);color:#06223d;border-bottom-right-radius:6px}
+    .msg.assistant{align-self:flex-start;background:var(--bg2);border:1px solid var(--line);border-bottom-left-radius:6px}
+    .msg.evolucao{border-color:var(--pink)}
+    .msg .notas{display:flex;gap:4px;margin-top:6px}
+    .msg .notas button{min-height:32px;padding:0 10px;font-size:14px;background:transparent;border:1px solid var(--line)}
+    .msg .notas button[aria-pressed=true]{background:var(--bg3);border-color:var(--sky)}
+    .msg .hora{font-size:12px;color:var(--mute);margin-top:4px}
+    .msg.user .hora{color:#2c5577}
+    .digitando{align-self:flex-start;color:var(--mute);font-size:14px;padding:4px 6px}
+    .digitando::after{content:"…";animation:pisca 1.2s infinite}
+    @keyframes pisca{50%{opacity:.2}}
+    .vazio{color:var(--mute);text-align:center;margin:20vh auto 0;max-width:320px}
+    .vazio strong{display:block;color:var(--ink);font-size:24px;font-weight:300;margin-bottom:6px}
+    </style>
+    <section class="aba" id="aba-conversa">
+      <div class="cartoes" id="cartoes"></div>
+      <div class="lista" id="lista"></div>
+    </section>
+
+    <!-- Evolução -->
+    <style>
+    .bloco{max-width:760px;margin:0 auto 18px}
+    .bloco h3{font-size:22px;font-weight:300;margin:6px 0 10px}
+    .bloco p{color:var(--mute);margin:0 0 10px}
+    .manual{white-space:pre-wrap;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:15px}
+    .versao{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+    </style>
+    <section class="aba" id="aba-evolucao" hidden>
+      <div class="bloco" id="propostas"></div>
+      <div class="bloco">
+        <h3>Revisão de evolução</h3>
+        <p>Toda semana a Jarvis analisa as conversas e as suas avaliações, pesquisa como ajudar melhor, te manda um relatório e pode propor mudanças no jeito dela trabalhar. Nada muda sem você aprovar aqui.</p>
+        <button class="pri" id="btnEvoluir">Fazer revisão agora</button>
+      </div>
+      <div class="bloco"><h3>Manual em vigor</h3><div class="manual" id="manualAtivo"></div></div>
+      <div class="bloco"><h3>Versões anteriores</h3><div id="versoes"></div></div>
+    </section>
+
+    <!-- Você -->
+    <style>
+    .mem{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+    .mem span{flex:1}
+    .mem button{min-height:36px;padding:0 10px;font-size:13px}
+    .cat{font-size:13px;color:var(--sky);font-weight:600;margin:16px 0 0}
+    </style>
+    <section class="aba" id="aba-voce" hidden>
+      <div class="bloco">
+        <h3>O que a Jarvis sabe sobre você</h3>
+        <p>Ela aprende conversando. Apague o que estiver errado ou desatualizado.</p>
+        <div id="memorias"></div>
+      </div>
+      <div class="bloco">
+        <h3>Conectar o PC</h3>
+        <p>1. Instale o Node.js (versão LTS) em <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer">nodejs.org</a>.<br>
+        2. No PC, crie uma pasta "Jarvis" e baixe para ela os dois arquivos:
+        <a href="pc/agente.js" download>agente.js</a> e <a href="pc/iniciar-windows.bat" download>iniciar-windows.bat</a>.<br>
+        3. Dê dois cliques em <strong>iniciar-windows.bat</strong> e cole o código abaixo quando ele pedir.<br>
+        4. Deixe a janela aberta. O ponto verde no topo mostra que o PC está conectado.</p>
+        <div class="acoes" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btnTokenPC">Mostrar código do PC</button>
+          <button id="btnCopiarToken" hidden>Copiar</button>
+        </div>
+        <pre class="manual" id="tokenPC" hidden style="overflow-wrap:anywhere;font-size:13px;margin-top:10px"></pre>
+      </div>
+      <div class="bloco">
+        <h3>Conta</h3>
+        <button class="perigo" id="btnSair">Sair</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Caixa de texto -->
+  <style>
+  footer{padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+  footer form{display:flex;gap:8px;align-items:flex-end;max-width:760px;margin:0 auto}
+  footer textarea{flex:1;resize:none;max-height:140px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg2);padding:10px 16px;font-size:16px;line-height:1.4}
+  footer button{width:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+  #btnMic.ouvindo{background:var(--pink);color:#fff;animation:pisca 1.2s infinite}
+  .erro{color:var(--pink);font-size:13px;text-align:center;margin-top:4px}
+  </style>
+  <footer id="rodape">
+    <form id="formMsg">
+      <button type="button" id="btnMic" aria-label="Falar" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <textarea id="texto" rows="1" placeholder="Fale com a Jarvis…" enterkeyhint="send" aria-label="Mensagem"></textarea>
+      <button class="pri" type="submit" aria-label="Enviar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <div class="erro" id="erroEnvio" role="status"></div>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

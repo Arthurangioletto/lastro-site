@@ -1,0 +1,26 @@
+# Site da Jarvis no Render (plano gratuito, site estático)
+services:
+  - type: web
+    name: jarvis
+    runtime: static
+    buildCommand: echo "sem build"
+    staticPublishPath: ./web
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src https://tzwrfzgtndarwqbssgtv.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), geolocation=(), microphone=(self)"
+      - path: /pc/*
+        name: Content-Disposition
+        value: attachment

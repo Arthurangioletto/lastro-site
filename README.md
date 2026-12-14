@@ -1,112 +1,73 @@
-# Jarvis — assistente pessoal
+# Jarvis — agente pessoal do Arthur
 
-Assistente particular no Telegram, com cérebro no Claude e memória no Supabase.
+Um app web feito para o celular, que também funciona no computador. A Jarvis conversa com você, pesquisa, aprende quem você é, cria ações no seu celular e, com a sua aprovação, trabalha no seu PC. Toda semana ela revisa o próprio trabalho e propõe melhorias, que só entram em vigor se você aprovar.
 
-**O que a versão 1 faz**
-
-- Conversa com você pelo Telegram e responde só a você.
-- Aprende sobre você aos poucos (objetivos, finanças, rotina, preferências) e usa isso em todas as respostas.
-- Pesquisa na web quando precisa de informação atual.
-- Agenda e envia lembretes.
-- Comandos: `/start` e `/memorias` (mostra tudo que ela sabe sobre você).
-
-**Arquitetura**
+## Como funciona
 
 ```
-Telegram ──► Edge Function "jarvis" ──► Claude API (cérebro + pesquisa web)
-                     │
-                     ▼
-              Postgres (Supabase): memorias, mensagens, lembretes
-                     ▲
-pg_cron (1 min) ──► Edge Function "jarvis-lembretes" ──► Telegram
+Celular / PC (navegador) ──► Site estático no Render (web/)
+                                   │  login Supabase
+                                   ▼
+                     Supabase Edge Function "jarvis" ──► Claude API (cérebro + pesquisa web)
+                                   │
+                     Postgres: memórias, conversa, lembretes, ações do celular,
+                               tarefas do PC, manual (versões), avaliações
+                                   ▲
+   Agente do PC (web/pc/agente.js) ┘  pergunta a cada 2 s se há algo aprovado para fazer
+   pg_cron: lembretes (1 min) e revisão de evolução (domingo 20h)
 ```
 
-Tudo roda dentro do Supabase. Não precisa de servidor.
+## O que ela faz
 
-## Configuração (uma vez, cerca de 20 minutos)
-
-### 1. Criar o bot no Telegram
-
-1. No Telegram, fale com **@BotFather** e mande `/newbot`.
-2. Escolha um nome e um usuário para o bot.
-3. Guarde o **token** que ele te dá. Não mande esse token em nenhum chat.
-
-### 2. Chave da API do Claude
-
-Crie uma chave em https://platform.claude.com (Settings → API Keys) e coloque créditos. Defina um limite de gasto mensal (por exemplo, US$ 20) nas configurações de cobrança.
-
-### 3. Banco de dados
-
-Rode `supabase/migrations/20261213000000_jarvis.sql` no SQL Editor do Supabase (ou `supabase db push`).
-
-### 4. Segredos das funções
-
-No painel do Supabase: **Edge Functions → Secrets**. Adicione:
-
-| Nome | Valor |
+| Área | O que faz |
 |---|---|
-| `TELEGRAM_BOT_TOKEN` | token do BotFather |
-| `ANTHROPIC_API_KEY` | sua chave do Claude |
-| `TELEGRAM_WEBHOOK_SECRET` | uma senha longa e aleatória (só letras, números, `_` e `-`) |
-| `CRON_SECRET` | outra senha longa e aleatória |
-| `OWNER_NAME` | seu nome |
-| `OWNER_TELEGRAM_ID` | deixe para o passo 7 |
-| `JARVIS_MODEL` | opcional; padrão `claude-sonnet-5-5` |
+| Conversa | Texto ou voz (botão de microfone), pesquisa na web com fontes, histórico. |
+| Te estudar | Enquanto conhece pouco de você, faz 1–2 perguntas por conversa (objetivos, dinheiro, rotina, forças, travas) e guarda tudo em "Você". |
+| Celular | Cria botões para: alarme, agenda, lembrete, ligar, WhatsApp, SMS, e-mail, rota no mapa e abrir link. Você toca e o celular faz. Nada é enviado sem você tocar. |
+| PC | Lista, procura e lê arquivos sozinha (só nas pastas liberadas). Para salvar, abrir ou rodar comando, aparece um cartão **Aprovar / Recusar** no celular. Nunca apaga nada. |
+| Evolução | 👍/👎 em cada resposta. Todo domingo ela analisa a semana, pesquisa, te manda um relatório e pode propor um novo "manual de trabalho". Você aprova, recusa ou volta para uma versão anterior. |
 
-Para gerar senhas: `openssl rand -hex 32`.
+## Colocar no ar (uma vez)
 
-### 5. Publicar as funções
+1. **Chave do Claude:** crie em https://platform.claude.com, ponha créditos e um limite mensal (por exemplo, US$ 20).
+2. **Segredos no Supabase** (projeto `jarvis` → Edge Functions → Secrets):
+   - `ANTHROPIC_API_KEY`: a chave do passo 1.
+   - `OWNER_EMAIL`: o seu e-mail (só ele consegue entrar).
+   - Opcionais: `OWNER_NAME` (padrão Arthur), `JARVIS_MODEL` (padrão `claude-sonnet-5-5`), `JARVIS_LIMITE_DIA` (padrão 300 mensagens), `ALLOWED_ORIGIN` (URL do site no Render).
+3. **Site no Render:** New → Blueprint → escolha este repositório. O `render.yaml` cria o site estático com os cabeçalhos de segurança.
+4. **Supabase Auth** (Authentication → URL Configuration): coloque a URL do Render em *Site URL*.
+5. Abra o site, toque em **Criar minha conta**, confirme pelo e-mail e entre. Depois, em Authentication → Providers → Email, **desligue novos cadastros**.
+6. **Instalar no celular:**
+   - iPhone: Safari → Compartilhar → Adicionar à Tela de Início.
+   - Android: Chrome → ⋮ → Instalar app.
 
-```bash
-supabase link --project-ref SEU_PROJECT_REF
-supabase functions deploy jarvis
-supabase functions deploy jarvis-lembretes
-```
+Os códigos internos (rotinas automáticas e agente do PC) são gerados no cofre do banco. Ninguém precisa digitá-los.
 
-### 6. Ligar o Telegram à função
+## Conectar o PC
 
-Abra no navegador (troque os valores):
+No app, abra a aba **Você → Conectar o PC** e siga os passos: instalar o Node.js, baixar `agente.js` e `iniciar-windows.bat`, dar dois cliques e colar o código. O agente pergunta quais pastas liberar e grava tudo em `config.json`.
 
-```
-https://api.telegram.org/botSEU_TOKEN/setWebhook?url=https://SEU_PROJECT_REF.supabase.co/functions/v1/jarvis&secret_token=SEU_TELEGRAM_WEBHOOK_SECRET&allowed_updates=["message"]
-```
+## iPhone: atalho "Jarvis" (alarmes e lembretes)
 
-### 7. Travar a Jarvis só para você
+O iPhone não deixa sites criarem alarmes. Por isso, o botão "Adicionar no iPhone" chama um atalho que você cria uma única vez no app **Atalhos**, com o nome **Jarvis**:
 
-1. Mande qualquer mensagem para o seu bot. Ele responde com o seu ID do Telegram.
-2. Coloque esse número no segredo `OWNER_TELEGRAM_ID`.
-3. A partir daí, ela ignora qualquer outra pessoa.
+1. Receber **texto** como entrada → **Obter dicionário** da entrada.
+2. **Se** `tipo` é `alarme` → **Criar alarme** com a hora de `inicio` e o rótulo de `titulo`.
+3. **Se** `tipo` é `lembrete` → **Adicionar novo lembrete** `titulo` com alerta em `inicio`.
+4. **Se** `tipo` é `evento` → **Adicionar novo evento** `titulo` de `inicio` a `fim`.
 
-### 8. Lembretes (pg_cron)
+No Android, o alarme abre direto no app Relógio, e agenda e lembrete vão pelo Google Agenda.
 
-Em **Database → Extensions**, ative `pg_cron` e `pg_net`. Depois rode no SQL Editor:
+## Limites atuais (honestos)
 
-```sql
-select cron.schedule(
-  'jarvis-lembretes',
-  '* * * * *',
-  $$
-  select net.http_post(
-    url := 'https://SEU_PROJECT_REF.supabase.co/functions/v1/jarvis-lembretes',
-    headers := jsonb_build_object('x-cron-secret', 'SEU_CRON_SECRET', 'Content-Type', 'application/json'),
-    body := '{}'::jsonb
-  );
-  $$
-);
-```
+- Os lembretes da Jarvis aparecem na conversa. Para tocar no celular, peça um **alarme** ou um **evento**: esses usam o despertador e a agenda do próprio aparelho.
+- Responder e-mails sozinha (Gmail) ainda não existe. Hoje ela prepara o rascunho e você toca em enviar. A integração com o Gmail fica para a próxima versão, com aprovação de cada envio.
+- Nenhum site consegue controlar o celular livremente. A Jarvis prepara a ação, e o celular executa quando você toca.
 
 ## Segurança
 
-- Só o seu ID do Telegram é atendido, e só em conversa privada.
-- O webhook e o cron exigem segredos. Sem eles, a função responde 403.
-- As tabelas têm RLS ligado e nenhuma política, então só as funções acessam os dados.
-- Ela não tem nenhuma ferramenta que gaste dinheiro, envie mensagens a terceiros ou mexa em contas.
-- Textos de sites pesquisados são tratados como informação, não como ordens.
-
-## Próximas versões
-
-1. Áudio: transcrever mensagens de voz.
-2. Resumo diário automático de manhã.
-3. Google Agenda e Gmail, com aprovação antes de enviar qualquer coisa.
-4. Busca por significado nas memórias (pgvector), quando elas passarem de algumas centenas.
-5. Ações sensíveis com botão "Aprovar / Recusar" no Telegram.
+- Só o `OWNER_EMAIL`, com e-mail confirmado, acessa a API. As tabelas têm RLS ligado e nenhuma política pública.
+- O site não tem nenhuma chave secreta: só a chave pública de login.
+- Cabeçalhos no Render: CSP restritiva, `nosniff`, `frame-ancestors 'none'` e Referrer-Policy.
+- O agente do PC fica preso às pastas liberadas (inclusive contra atalhos e `../`), guarda backup antes de sobrescrever e bloqueia comandos de apagar ou formatar mesmo se forem aprovados.
+- Limite de mensagens: 15 por minuto e 300 por dia.

@@ -17,3 +17,14 @@ export function segredoConfere(recebido: string | null, esperado: string | undef
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
   return diff === 0;
 }
+
+// Segredos gerados no cofre do banco (jarvis_cron, jarvis_agente). Guardados em memória por 5 minutos.
+const cacheSegredos = new Map<string, { valor: string; ate: number }>();
+export async function segredo(nome: "jarvis_cron" | "jarvis_agente"): Promise<string | undefined> {
+  const c = cacheSegredos.get(nome);
+  if (c && c.ate > Date.now()) return c.valor;
+  const { data, error } = await db.rpc("segredo_jarvis", { nome });
+  if (error || !data) return undefined;
+  cacheSegredos.set(nome, { valor: String(data), ate: Date.now() + 300_000 });
+  return String(data);
+}

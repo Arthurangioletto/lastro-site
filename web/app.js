@@ -53,15 +53,22 @@ sb.auth.onAuthStateChange((_ev, sessao) => {
 $("formLogin").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("msgLogin").textContent = "Entrando…";
+  const botao = e.submitter; if (botao) botao.disabled = true;
   const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
+  if (botao) botao.disabled = false;
   $("msgLogin").textContent = error ? "E-mail ou senha incorretos, ou e-mail ainda não confirmado." : "";
 });
-$("btnCriar").addEventListener("click", async () => {
+$("btnCriar").addEventListener("click", async (e) => {
+  const botao = e.currentTarget;
   const email = $("email").value.trim(), senha = $("senha").value;
   if (!email || senha.length < 8) { $("msgLogin").textContent = "Preencha e-mail e uma senha de 8+ caracteres."; return; }
+  botao.disabled = true; $("msgLogin").textContent = "Criando…";
   const { error } = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: location.origin + location.pathname } });
-  $("msgLogin").textContent = error ? error.message : "Conta criada. Confirme pelo link que chegou no seu e-mail e depois entre.";
+  if (error) { botao.disabled = false; $("msgLogin").textContent = error.message; return; }
+  botao.textContent = "Conta criada ✓";
+  $("msgLogin").textContent = "Conta criada. Não toque de novo: aguarde a confirmação e depois toque em Entrar com a mesma senha.";
 });
+$("verSenha").addEventListener("change", (e) => { $("senha").type = e.currentTarget.checked ? "text" : "password"; });
 $("btnSair").addEventListener("click", () => sb.auth.signOut());
 
 /* ---------------- abas ---------------- */

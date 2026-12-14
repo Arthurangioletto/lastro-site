@@ -1,7 +1,7 @@
 // O cérebro da Jarvis: contexto (perfil, manual, feedback, PC), ferramentas e o ciclo de raciocínio.
 // Ações no PC pausam o raciocínio: viram tarefas, esperam aprovação/execução e depois a rodada é retomada.
 
-import { db } from "./db.ts";
+import { db, segredo } from "./db.ts";
 
 const MODELO = Deno.env.get("JARVIS_MODEL") ?? "claude-sonnet-5-5";
 const MAX_CICLOS = 10;
@@ -248,15 +248,18 @@ export async function carregarHistorico(limite = 30): Promise<Mensagem[]> {
 // ---------------------------------------------------------------- Claude
 
 async function chamarClaude(sistema: string, mensagens: Mensagem[], ferramentas: unknown[]) {
+  const chave = Deno.env.get("ANTHROPIC_API_KEY") || await segredo("anthropic_key");
+  if (!chave) throw new Error("Falta a chave do Claude. Cole em Você → Chave do Claude.");
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     const resp = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      headers: { "x-api-key": chave, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model: MODELO, max_tokens: 6000, system: sistema, tools: ferramentas, messages: mensagens }),
     });
     if (resp.ok) return await resp.json() as { content: Bloco[]; stop_reason: string };
     const corpo = await resp.text();
-    if (resp.status !== 429 && resp.status < 500) throw new Error(`Claude API ${resp.status}: ${corpo}`);
+    if (resp.status === 401) throw new Error("A chave do Claude foi recusada. Confira em Você → Chave do Claude.");
+    if (resp.status !== 429 && resp.status < 500) throw new Error(`Claude API ${resp.status}: ${corpo.slice(0, 300)}`);
     await new Promise((r) => setTimeout(r, 2000 * (tentativa + 1)));
   }
   throw new Error("Claude API indisponível depois de 3 tentativas");

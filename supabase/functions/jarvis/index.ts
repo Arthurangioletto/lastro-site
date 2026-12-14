@@ -1,8 +1,8 @@
 // API da Jarvis.
-//   App (celular/PC):  Authorization: Bearer <login do Supabase>; só o e-mail OWNER_EMAIL entra.
+//   App (celular/PC):  Authorization: Bearer <login do Supabase>; só o e-mail do dono (cofre: jarvis_dono) entra.
 //   Agente do PC:      x-agente-token: <segredo jarvis_agente do cofre>.
 
-import { db, segredo, segredoConfere } from "../_shared/db.ts";
+import { db, esquecerSegredo, segredo, segredoConfere } from "../_shared/db.ts";
 import { atender, estadoPC, evoluir, MANUAL_INICIAL, talvezRetomar } from "../_shared/cerebro.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
@@ -21,7 +21,7 @@ const LIMITE_DIA = Number(Deno.env.get("JARVIS_LIMITE_DIA") ?? 300);
 
 async function ehDono(req: Request): Promise<boolean> {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  const dono = Deno.env.get("OWNER_EMAIL")?.toLowerCase();
+  const dono = (Deno.env.get("OWNER_EMAIL") || await segredo("jarvis_dono"))?.toLowerCase();
   if (!token || !dono) return false;
   const { data, error } = await db.auth.getUser(token);
   return !error && data.user?.email?.toLowerCase() === dono && !!data.user.email_confirmed_at;
@@ -155,6 +155,23 @@ Deno.serve(async (req) => {
       const id = Number(corpo.id);
       await db.from("manual_versoes").update({ status: "antiga" }).eq("status", "ativa");
       if (id > 0) await db.from("manual_versoes").update({ status: "ativa" }).eq("id", id).eq("status", "antiga");
+      return json({ ok: true });
+    }
+
+    if (rota === "/config") {
+      const chave = Deno.env.get("ANTHROPIC_API_KEY") || await segredo("anthropic_key");
+      return json({ chave_ok: !!chave });
+    }
+
+    if (rota === "/config/chave") {
+      const chave = String(corpo.chave ?? "").trim();
+      if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(chave)) return json({ erro: "Isso não parece uma chave do Claude (começa com sk-ant-)." }, 400);
+      // testa a chave antes de guardar
+      const teste = await fetch("https://api.anthropic.com/v1/models", { headers: { "x-api-key": chave, "anthropic-version": "2023-06-01" } });
+      if (teste.status === 401 || teste.status === 403) return json({ erro: "A Anthropic recusou essa chave. Confira se copiou inteira." }, 400);
+      const { error } = await db.rpc("salvar_chave_anthropic", { valor: chave });
+      if (error) return json({ erro: "Não consegui guardar a chave." }, 500);
+      esquecerSegredo("anthropic_key");
       return json({ ok: true });
     }
 

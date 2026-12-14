@@ -146,6 +146,16 @@ main{overflow:hidden;position:relative}
         <div id="memorias"></div>
       </div>
       <div class="bloco">
+        <h3>Chave do Claude</h3>
+        <p id="statusChave">Verificando…</p>
+        <p>Crie em <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">platform.claude.com</a> (Settings → API Keys), coloque créditos e um limite de gasto mensal. Cole aqui: ela vai direto para o cofre do seu Supabase.</p>
+        <form id="formChave" style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="chave" type="password" autocomplete="off" placeholder="sk-ant-..." style="flex:1;min-width:200px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px">
+          <button class="pri" type="submit">Salvar chave</button>
+        </form>
+        <p id="msgChave" style="margin-top:8px"></p>
+      </div>
+      <div class="bloco">
         <h3>Conectar o PC</h3>
         <p>1. Instale o Node.js (versão LTS) em <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer">nodejs.org</a>.<br>
         2. No PC, crie uma pasta "Jarvis" e baixe para ela os dois arquivos:

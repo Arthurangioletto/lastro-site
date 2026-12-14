@@ -254,7 +254,7 @@ function aplicarCartoes(estado) {
   if (chave === aplicarCartoes.ultima) return;
   aplicarCartoes.ultima = chave;
   const area = $("cartoes");
-  for (const c of [...area.children]) if (!c.querySelector("textarea")) c.remove();
+  for (const c of [...area.children]) if (!c.querySelector("textarea") && c.id !== "avisoChave") c.remove();
   for (const t of estado.tarefas) area.append(cartaoTarefa(t));
   for (const a of estado.acoes) area.append(cartaoCelular(a));
 }
@@ -283,7 +283,7 @@ async function atualizar() {
   const ativo = esperando || ultimoEstado?.tarefas?.length;
   timer = setTimeout(atualizar, document.hidden ? 60000 : ativo ? 2500 : 12000);
 }
-function iniciar() { ultimoId = 0; vistos.clear(); $("lista").replaceChildren(); aplicarCartoes.ultima = null; atualizar(); }
+function iniciar() { ultimoId = 0; vistos.clear(); $("lista").replaceChildren(); aplicarCartoes.ultima = null; atualizar(); verificarChave(); }
 function parar() { clearTimeout(timer); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && token) atualizar(); });
 
@@ -386,6 +386,31 @@ async function carregarMemorias() {
     }
   } catch (_) {}
 }
+
+/* ---------------- chave do Claude ---------------- */
+async function verificarChave() {
+  try {
+    const { chave_ok } = await api("/config");
+    $("statusChave").textContent = chave_ok ? "✅ Chave configurada. Para trocar, cole uma nova." : "⚠️ Ainda sem chave: a Jarvis não consegue responder.";
+    $("avisoChave")?.remove();
+    if (!chave_ok) {
+      $("cartoes").prepend(el("div", { class: "cartao", id: "avisoChave" },
+        el("b", {}, "Falta um passo"), "Cole sua chave do Claude para a Jarvis começar a responder.",
+        el("div", { class: "acoes" }, el("button", { class: "pri", onclick: () => abrirAba("voce") }, "Colar chave agora"))));
+    }
+  } catch (_) {}
+}
+$("formChave").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const chave = $("chave").value.trim();
+  if (!chave) return;
+  $("msgChave").textContent = "Testando a chave…";
+  try {
+    await api("/config/chave", { chave });
+    $("chave").value = ""; $("msgChave").textContent = "Pronto! Chave guardada. Volte para a Conversa e diga oi.";
+    verificarChave();
+  } catch (err) { $("msgChave").textContent = err.message; }
+});
 
 /* ---------------- conectar o PC ---------------- */
 $("btnTokenPC").addEventListener("click", async () => {

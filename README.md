@@ -29,12 +29,9 @@ Celular / PC (navegador) ──► Site estático no Render (web/)
 
 ## Colocar no ar (uma vez)
 
-1. **Chave do Claude:** crie em https://platform.claude.com, ponha créditos e um limite mensal (por exemplo, US$ 20).
-2. **Segredos no Supabase** (projeto `jarvis` → Edge Functions → Secrets):
-   - `ANTHROPIC_API_KEY`: a chave do passo 1.
-   - `OWNER_EMAIL`: o seu e-mail (só ele consegue entrar).
-   - Opcionais: `OWNER_NAME` (padrão Arthur), `JARVIS_MODEL` (padrão `claude-sonnet-5-5`), `JARVIS_LIMITE_DIA` (padrão 300 mensagens), `ALLOWED_ORIGIN` (URL do site no Render).
-3. **Site no Render:** New → Blueprint → escolha este repositório. O `render.yaml` cria o site estático com os cabeçalhos de segurança.
+1. **Chave do Claude:** crie em https://platform.claude.com, ponha créditos e um limite mensal. Depois cole no próprio app, em **Você → Chave do Claude**: ela é testada e vai direto para o cofre do Supabase.
+2. **Dono:** o e-mail que pode entrar fica no cofre (`jarvis_dono`). Opcionais em Edge Functions → Secrets: `OWNER_NAME`, `JARVIS_MODEL`, `JARVIS_LIMITE_DIA`, `ALLOWED_ORIGIN`.
+3. **Site no Render:** já publicado em https://jarvis-arthur.onrender.com (branch `jarvis` do repositório lastro-site, pasta `web`).
 4. **Supabase Auth** (Authentication → URL Configuration): coloque a URL do Render em *Site URL*.
 5. Abra o site, toque em **Criar minha conta**, confirme pelo e-mail e entre. Depois, em Authentication → Providers → Email, **desligue novos cadastros**.
 6. **Instalar no celular:**

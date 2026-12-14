@@ -20,7 +20,9 @@ export function segredoConfere(recebido: string | null, esperado: string | undef
 
 // Segredos gerados no cofre do banco (jarvis_cron, jarvis_agente). Guardados em memória por 5 minutos.
 const cacheSegredos = new Map<string, { valor: string; ate: number }>();
-export async function segredo(nome: "jarvis_cron" | "jarvis_agente"): Promise<string | undefined> {
+export type NomeSegredo = "jarvis_cron" | "jarvis_agente" | "jarvis_dono" | "anthropic_key";
+export function esquecerSegredo(nome: NomeSegredo) { cacheSegredos.delete(nome); }
+export async function segredo(nome: NomeSegredo): Promise<string | undefined> {
   const c = cacheSegredos.get(nome);
   if (c && c.ate > Date.now()) return c.valor;
   const { data, error } = await db.rpc("segredo_jarvis", { nome });
